@@ -1,0 +1,47 @@
+name: Build unsigned IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source zip if present
+        run: |
+          if [ -f NoorAlTilawa-source.zip ]; then unzip -oq NoorAlTilawa-source.zip; fi
+          ls -la
+      - name: Generate icon
+        run: |
+          python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+          python3 generate_icon.py
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Run unit tests
+        run: |
+          xcodebuild test -project NoorAlTilawa.xcodeproj -scheme NoorAlTilawa \
+            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            CODE_SIGNING_ALLOWED=NO || \
+          xcodebuild test -project NoorAlTilawa.xcodeproj -scheme NoorAlTilawa \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project NoorAlTilawa.xcodeproj -scheme NoorAlTilawa \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package IPA
+        run: |
+          APP=$(find build -name 'NoorAlTilawa.app' -path '*Release-iphoneos*' | head -1)
+          echo "APP=$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry NoorAlTilawa-v1.0-unsigned.ipa Payload
+          ls -lh NoorAlTilawa-v1.0-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoorAlTilawa-v1.0-unsigned-ipa
+          path: NoorAlTilawa-v1.0-unsigned.ipa
