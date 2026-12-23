@@ -22,7 +22,7 @@ jobs:
         run: xcodegen generate
       - name: Run unit tests
         run: |
-          UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-Fa-f-]{36}')
           echo "Simulator UDID: $UDID"
           xcodebuild test -project NoorAlTilawa.xcodeproj -scheme NoorAlTilawa \
             -destination "platform=iOS Simulator,id=$UDID" \
@@ -36,22 +36,21 @@ jobs:
       - name: Package IPA
         run: |
           APP=$(find build -name 'NoorAlTilawa.app' -path '*Release-iphoneos*' | head -1)
-          echo "App: $APP"
+          echo "APP=$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -ry NoorAlTilawa-v1.1-unsigned.ipa Payload
-          ls -lh NoorAlTilawa-v1.1-unsigned.ipa
-      - name: Verify IPA contents
-        run: |
-          unzip -l NoorAlTilawa-v1.1-unsigned.ipa > ipa-contents.txt
-          cat ipa-contents.txt
-          for required in "PlugIns/NoorWidget.appex/NoorWidget" "quran-uthmani.xml" "AmiriQuran.ttf" "Assets.car"; do
-            if ! grep -q "$required" ipa-contents.txt; then
-              echo "::error::Missing required file in IPA: $required"
-              exit 1
-            fi
+          zip -qry NoorAlTilawa-v2.0-unsigned.ipa Payload
+          ls -lh NoorAlTilawa-v2.0-unsigned.ipa
+          echo "--- IPA contents ---"
+          unzip -l NoorAlTilawa-v2.0-unsigned.ipa
+          for f in 'PlugIns/NoorWidget.appex/NoorWidget' 'quran-uthmani.xml' 'AmiriQuran.ttf' 'Assets.car'; do
+            unzip -l NoorAlTilawa-v2.0-unsigned.ipa | grep -q "$f" \
+              && echo "Present: $f" \
+              || { echo "ERROR: $f missing from IPA"; exit 1; }
           done
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/NoorAlTilawa.app/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/NoorAlTilawa.app/Info.plist
       - uses: actions/upload-artifact@v4
         with:
-          name: NoorAlTilawa-v1.1-unsigned-ipa
-          path: NoorAlTilawa-v1.1-unsigned.ipa
+          name: NoorAlTilawa-v2.0-unsigned-ipa
+          path: NoorAlTilawa-v2.0-unsigned.ipa
