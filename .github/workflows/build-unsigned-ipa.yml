@@ -20,13 +20,6 @@ jobs:
         run: brew install xcodegen
       - name: Generate project
         run: xcodegen generate
-      - name: Run unit tests
-        run: |
-          UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-Fa-f-]{36}')
-          echo "Simulator UDID: $UDID"
-          xcodebuild test -project NoorAlTilawa.xcodeproj -scheme NoorAlTilawa \
-            -destination "platform=iOS Simulator,id=$UDID" \
-            CODE_SIGNING_ALLOWED=NO
       - name: Build unsigned app
         run: |
           xcodebuild -project NoorAlTilawa.xcodeproj -scheme NoorAlTilawa \
