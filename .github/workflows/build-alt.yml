@@ -1,0 +1,58 @@
+name: Build alt
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source zip if present
+        run: |
+          if [ -f NoorAlTilawa-source.zip ]; then unzip -oq NoorAlTilawa-source.zip; fi
+          ls -la
+      - name: Generate icon
+        run: |
+          python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+          python3 generate_icon.py
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Run unit tests
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-Fa-f-]{36}')
+          echo "Simulator UDID: $UDID"
+          xcodebuild test -project NoorAlTilawa.xcodeproj -scheme NoorAlTilawa \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project NoorAlTilawa.xcodeproj -scheme NoorAlTilawa \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package IPA
+        run: |
+          APP=$(find build -name 'NoorAlTilawa.app' -path '*Release-iphoneos*' | head -1)
+          echo "APP=$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry NoorAlTilawa-v4.2-unsigned.ipa Payload
+          ls -lh NoorAlTilawa-v4.2-unsigned.ipa
+          echo "--- IPA contents ---"
+          unzip -l NoorAlTilawa-v4.2-unsigned.ipa
+          for f in 'PlugIns/NoorWidget.appex/NoorWidget' 'quran-uthmani.xml' 'quran-pages.json' 'AmiriQuran.ttf' 'Assets.car'; do
+            unzip -l NoorAlTilawa-v4.2-unsigned.ipa | grep -q "$f" \
+              && echo "Present: $f" \
+              || { echo "ERROR: $f missing from IPA"; exit 1; }
+          done
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/NoorAlTilawa.app/Info.plist)
+          BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/NoorAlTilawa.app/Info.plist)
+          echo "Version: $VERSION ($BUILD)"
+          [ "$VERSION" = "4.2" ] && [ "$BUILD" = "8" ] || { echo "ERROR: expected 4.2 (8)"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoorAlTilawa-v4.2-alt-ipa
+          path: NoorAlTilawa-v4.2-unsigned.ipa
