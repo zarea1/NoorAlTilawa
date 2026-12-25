@@ -35,7 +35,7 @@ jobs:
           zip -qry NoorAlTilawa-v5.6-unsigned.ipa Payload
           ls -lh NoorAlTilawa-v5.6-unsigned.ipa
           unzip -l NoorAlTilawa-v5.6-unsigned.ipa
-          for f in 'PlugIns/NoorWidget.appex/NoorWidget' 'quran-uthmani.xml' 'quran-pages.json' 'AmiriQuran.ttf' 'NoorAlTilawa/PrivacyInfo.xcprivacy' 'NoorWidget/PrivacyInfo.xcprivacy'; do
+          for f in 'PlugIns/NoorWidget.appex/NoorWidget' 'quran-uthmani.xml' 'quran-pages.json' 'AmiriQuran.ttf' 'NoorAlTilawa.app/PrivacyInfo.xcprivacy' 'NoorWidget.appex/PrivacyInfo.xcprivacy'; do
             unzip -l NoorAlTilawa-v5.6-unsigned.ipa | grep -q "$f" && echo "Present: $f" || { echo "ERROR: $f missing from IPA"; exit 1; }
           done
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/NoorAlTilawa.app/Info.plist)
