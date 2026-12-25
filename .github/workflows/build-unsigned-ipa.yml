@@ -32,20 +32,20 @@ jobs:
           echo "APP=$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry NoorAlTilawa-v7.2-unsigned.ipa Payload
-          ls -lh NoorAlTilawa-v7.2-unsigned.ipa
-          unzip -l NoorAlTilawa-v7.2-unsigned.ipa
+          zip -qry NoorAlTilawa-v7.3-unsigned.ipa Payload
+          ls -lh NoorAlTilawa-v7.3-unsigned.ipa
+          unzip -l NoorAlTilawa-v7.3-unsigned.ipa
           for f in 'PlugIns/NoorWidget.appex/NoorWidget' 'quran-uthmani.xml' 'quran-pages.json' 'AmiriQuran.ttf' 'NoorAlTilawa.app/PrivacyInfo.xcprivacy' 'NoorWidget.appex/PrivacyInfo.xcprivacy'; do
-            unzip -l NoorAlTilawa-v7.2-unsigned.ipa | grep -q "$f" && echo "Present: $f" || { echo "ERROR: $f missing from IPA"; exit 1; }
+            unzip -l NoorAlTilawa-v7.3-unsigned.ipa | grep -q "$f" && echo "Present: $f" || { echo "ERROR: $f missing from IPA"; exit 1; }
           done
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/NoorAlTilawa.app/Info.plist)
           BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/NoorAlTilawa.app/Info.plist)
           echo "Version: $VERSION ($BUILD)"
-          [ "$VERSION" = "7.2" ] && [ "$BUILD" = "40" ] || { echo "ERROR: expected 7.2 (40)"; exit 1; }
+          [ "$VERSION" = "7.3" ] && [ "$BUILD" = "41" ] || { echo "ERROR: expected 7.3 (41)"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
-          name: NoorAlTilawa-v7.2-unsigned-ipa
-          path: NoorAlTilawa-v7.2-unsigned.ipa
+          name: NoorAlTilawa-v7.3-unsigned-ipa
+          path: NoorAlTilawa-v7.3-unsigned.ipa
 
 
 
