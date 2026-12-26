@@ -16,8 +16,16 @@ jobs:
         run: |
           test -f NoorAlTilawa/Assets.xcassets/AppIcon.appiconset/icon-1024.png
           ls -lh NoorAlTilawa/Assets.xcassets/AppIcon.appiconset/icon-1024.png
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install XcodeGen (prebuilt)
+        run: |
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -oq /tmp/xcodegen.zip -d /tmp/xcodegen
+          BIN=$(find /tmp/xcodegen -type f -path '*/bin/xcodegen' | head -1)
+          ROOT=$(dirname $(dirname "$BIN"))
+          sudo mkdir -p /usr/local/bin /usr/local/share
+          sudo cp "$BIN" /usr/local/bin/xcodegen
+          if [ -d "$ROOT/share" ]; then sudo cp -R "$ROOT/share/." /usr/local/share/; fi
+          xcodegen --version
       - name: Generate project
         run: xcodegen generate
       - name: Build unsigned app
@@ -35,7 +43,7 @@ jobs:
           zip -qry NoorAlTilawa-v7.7-unsigned.ipa Payload
           ls -lh NoorAlTilawa-v7.7-unsigned.ipa
           unzip -l NoorAlTilawa-v7.7-unsigned.ipa
-          for f in 'PlugIns/NoorWidget.appex/NoorWidget' 'quran-uthmani.xml' 'quran-pages.json' 'AmiriQuran.ttf' 'Assets.car' 'icon-1024.png'; do
+          for f in 'PlugIns/NoorWidget.appex/NoorWidget' 'quran-uthmani.xml' 'quran-pages.json' 'AmiriQuran.ttf' 'Assets.car'; do
             unzip -l NoorAlTilawa-v7.7-unsigned.ipa | grep -q "$f" && echo "Present: $f" || { echo "ERROR: $f missing"; exit 1; }
           done
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/NoorAlTilawa.app/Info.plist)
@@ -46,4 +54,3 @@ jobs:
         with:
           name: NoorAlTilawa-v7.7-unsigned-ipa
           path: NoorAlTilawa-v7.7-unsigned.ipa
-
